@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Showcase - AI Visualization</title>
+
+    <script defer src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <script defer src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.production.min.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css">
+    <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
+    <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #10b981;
+            --accent-purple: #a78bfa;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --prompt-bg: #020617;
+            --prompt-border: #334155;
+            --data-bg: #064e3b;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: #020617;
+            padding: 40px 20px;
+            text-align: center;
+            border-bottom: 2px solid var(--accent-blue);
+        }
+        header h1 { margin: 0; font-size: 2.5rem; color: var(--accent-blue); }
+        header p  { color: var(--text-muted); font-size: 1.2rem; max-width: 800px; margin: 10px auto 0; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+
+        /* Data Fuel Station */
+        .data-source-box {
+            background-color: var(--data-bg);
+            border: 2px solid var(--accent-green);
+            border-radius: 12px; padding: 30px; margin-bottom: 50px;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.2);
+        }
+        .data-source-box h2 {
+            color: var(--accent-green); margin-top: 0;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px; margin-top: 20px;
+        }
+        .data-item {
+            background-color: rgba(0,0,0,0.2);
+            padding: 15px; border-radius: 8px;
+            border-left: 4px solid var(--accent-green);
+        }
+        .data-item h4 { margin: 0 0 10px 0; color: #fff; }
+
+        /* Section Headings */
+        .section-heading { margin-top: 60px; border-bottom: 2px solid; padding-bottom: 10px; }
+        .section-heading--green  { color: var(--accent-green); }
+        .section-heading--blue   { color: var(--accent-blue); }
+        .section-heading--purple { color: var(--accent-purple); }
+
+        /* Showcase Cards */
+        .showcase-item {
+            background-color: var(--bg-card);
+            border-radius: 12px; padding: 30px; margin-bottom: 40px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+        }
+        .showcase-item__title {
+            margin-top: 0; color: var(--text-light);
+            border-bottom: 1px solid var(--prompt-border); padding-bottom: 10px;
+        }
+
+        /* Diagram Wrapper */
+        .diagram-wrapper {
+            background-color: #ffffff;
+            border-radius: 8px; padding: 20px; margin: 20px 0;
+            color: #000; overflow-x: auto;
+            display: flex; justify-content: center;
+        }
+        .diagram-wrapper--gantt {
+            justify-content: flex-start;
+        }
+        .diagram-wrapper--gantt .mermaid {
+            min-width: 950px; width: 100%;
+        }
+
+        /* C4 SVG Wrapper */
+        .diagram-wrapper--c4 {
+            display: block;
+            padding: 10px 10px 0;
+        }
+        .diagram-wrapper--c4 svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Vis.js Wrapper */
+        .network-wrapper {
+            background-color: #ffffff;
+            border-radius: 8px; padding: 20px; margin: 20px 0;
+        }
+        #mynetwork {
+            width: 100%; height: 400px;
+            border: 1px solid #ccc; border-radius: 8px;
+        }
+
+        /* BPMN Editor */
+        .bpmn-editor-wrapper {
+            position: relative; background-color: #ffffff;
+            border-radius: 8px; margin: 20px 0; overflow: hidden;
+            border: 2px solid var(--accent-purple); color: #333;
+        }
+        #bpmn-canvas { width: 100%; height: 650px; }
+        .bpmn-loading-overlay {
+            position: absolute; inset: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.95);
+            color: #64748b; font-size: 1.2rem; transition: opacity 0.4s;
+        }
+        .bpmn-loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+        .bpmn-toolbar {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            margin: 15px 0; align-items: center;
+        }
+        .bpmn-toolbar button {
+            background-color: var(--bg-card); color: var(--text-light);
+            border: 1px solid var(--prompt-border); border-radius: 6px;
+            padding: 8px 16px; cursor: pointer; font-size: 0.85rem;
+            transition: background-color 0.2s, color 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .bpmn-toolbar button:hover { background-color: var(--accent-purple); color: #000; }
+        .bpmn-toolbar .separator { width: 1px; height: 28px; background-color: var(--prompt-border); margin: 0 4px; }
+        .bpmn-hint { font-size: 0.8rem; color: var(--text-muted); font-style: italic; margin-left: auto; }
+
+        /* Prompt Box */
+        .prompt-box {
+            background-color: var(--prompt-bg);
+            border: 1px solid var(--prompt-border);
+            border-radius: 8px; padding: 20px; position: relative;
+        }
+        .prompt-box::before {
+            content: "🤖 Your AI Prompt:";
+            display: block; font-size: 0.85rem;
+            color: var(--accent-blue); text-transform: uppercase;
+            letter-spacing: 1px; margin-bottom: 10px; font-weight: bold;
+        }
+
+        /* Error Fallback */
+        .diagram-error {
+            color: #ef4444; background-color: rgba(239,68,68,0.1);
+            border: 1px solid #ef4444; border-radius: 8px;
+            padding: 20px; text-align: center; font-weight: bold;
+        }
+
+        .sr-only {
+            position: absolute; width: 1px; height: 1px;
+            padding: 0; margin: -1px; overflow: hidden;
+            clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Master Showcase</h1>
+        <p>AI-generated diagrams: From simple processes through architecture to interactive BPMN modeling</p>
+    </header>
+
+    <main class="container">
+
+        <!-- ===== DATA FUEL STATION ===== -->
+        <section class="data-source-box" aria-labelledby="data-heading">
+            <h2 id="data-heading"><span aria-hidden="true">⛽</span> The Data Fuel Station: What do I feed the AI with?</h2>
+            <p>Simply throw your raw data into the chat. The AI understands and processes:</p>
+            <div class="data-grid">
+                <div class="data-item">
+                    <h4><span aria-hidden="true">📊</span> Financial Raw Data</h4>
+                    <p>Excel spreadsheets (.xlsx), CSV exports from bank accounts, accounting (e.g., DATEV), CRM systems, or ERP software.</p>
+                </div>
+                <div class="data-item">
+                    <h4><span aria-hidden="true">📄</span> Unstructured Documents</h4>
+                    <p>PDF files (invoices, contracts, quotes), scanned org charts, or long email threads.</p>
+                </div>
+                <div class="data-item">
+                    <h4><span aria-hidden="true">✍️</span> Descriptive Prose</h4>
+                    <p>Simple free text, meeting notes, hastily typed bullet points, or transcribed process flows.</p>
+                </div>
+                <div class="data-item">
+                    <h4><span aria-hidden="true">⚙️</span> Technical Exports</h4>
+                    <p>Server log files, JSON outputs from APIs, or network scans from your IT department.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!--  PART 1: HARD NUMBERS                                        -->
+        <!-- ============================================================ -->
+        <h2 class="section-heading section-heading--green">Part 1: Hard Numbers (From CSV &amp; Excel)</h2>
+
+        <!-- 1. Bar Chart -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">1. Bar Chart: Support Ticket Volume</h2>
+            <p>The AI analyzes your CSV export from the ticketing system and builds a bar chart.</p>
+            <div class="diagram-wrapper" role="img" aria-label="Bar chart: Support tickets by day of the week.">
+                <div class="mermaid">
+xychart-beta
+    title "Support Tickets Received by Day of Week"
+    x-axis [Monday, Tuesday, Wednesday, Thursday, Friday]
+    y-axis "Number of Tickets" 0 --> 120
+    bar [95, 110, 85, 60, 45]
+                </div>
+            </div>
+            <div class="prompt-box">
+                <code>Here is a CSV export from our support system for last week (days and ticket count). Analyze the data and create a Mermaid xychart-beta bar chart. The X-axis should show the days of the week, the Y-axis the volume.</code>
+            </div>
+        </article>
+
+        <!-- 2. Line Chart -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">2. Line Chart &amp; Trend: Revenue Development</h2>
+            <p>Shows trends over time. Perfect for making monthly Excel revenue figures digestible.</p>
+            <div class="diagram-wrapper" role="img" aria-label="Combined chart: Revenue development Q1 to Q2.">
+                <div class="mermaid">
+xychart-beta
+    title "Revenue Development Q1-Q2 (in k€)"
+    x-axis [Jan, Feb, Mar, Apr, May, Jun]
+    y-axis "Revenue (k€)" 0 --> 250
+    line [120, 135, 150, 140, 180, 210]
+    bar [120, 135, 150, 140, 180, 210]
+                </div>
+            </div>
+            <div class="prompt-box">
+                <code>Read this Excel column with our monthly revenue from Jan to Jun. Create a Mermaid xychart-beta. Use a combination of bars (bar) and a trend line (line) on top. Title: "Revenue Development Q1-Q2".</code>
+            </div>
+        </article>
+
+        <!-- 3. Pie Chart -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">3. Pie Chart: Market Shares / Product Mix</h2>
+            <p>The classic. The AI automatically sums up raw data from a table and calculates the segments.</p>
+            <div class="diagram-wrapper" role="img" aria-label="Pie chart: Revenue by product categories.">
+                <div class="mermaid">
+pie title Revenue by Product Category (Annual)
+    "Software Licenses" : 45
+    "Consulting & Service" : 30
+    "Hardware Sales" : 15
+    "Maintenance Contracts" : 10
+                </div>
+            </div>
+            <div class="prompt-box">
+                <code>Analyze the following copied text from my accounting. Group the sales into the 4 main categories and calculate the percentages. Create a Mermaid pie chart from it.</code>
+            </div>
+        </article>
+
+        <!-- ============================================================ -->
+        <!--  PART 2: PROCESSES & STRUCTURES                              -->
+        <!-- ============================================================ -->
+        <h2 class="section-heading section-heading--blue">Part 2: Processes &amp; Structures</h2>
+
+        <!-- 4. Flowchart -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">4. Flowchart: E-Commerce Order Processing</h2>
+            <p>From messy free-text meeting notes emerges a logically verifiable process tree.</p>
+            <div class="diagram-wrapper" role="img" aria-label="Flowchart of e-commerce order processing.">
+                <div class="mermaid">
+graph TD
+    A(["New Order in Shop"]) --> B["Check Payment"]
+    B --> C{"Payment Confirmed?"}
+    C -- Yes --> D["Check Inventory"]
+    C -- No --> E["Start Dunning"]
+    D --> F{"Items in Stock?"}
+    F -- Yes --> G["Picking & Shipping"]
+    F -- No --> H["Reorder from Supplier"]
+    H --> G
+    G --> I(["Customer Receives Tracking Code"])
+
+    style A fill:#bfdbfe,stroke:#2563eb
+    style I fill:#bbf7d0,stroke:#16a34a
+                </div>
+            </div>
+            <div class="prompt-box">
+                <code>Translate these meeting notes on order processing into a top-down (TD) Mermaid flowchart. If payment is missing -> dunning. If paid -> check inventory. If not in stock -> reorder, then ship. End is "Tracking Code to Customer".</code>
+            </div>
+        </article>
+
+        <!-- 5. Gantt Chart -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">5. Gantt Chart: Trade Fair Planning &amp; Project Management</h2>
+            <p>The AI reads an unformatted to-do list with deadlines and builds a timeline.</p>
+            <div class="diagram-wrapper diagram-wrapper--gantt" role="img" aria-label="Gantt chart: Trade fair planning Q4 2026.">
+                <div class="mermaid">
+gantt
+    title Trade Fair Preparation Q4
+    dateFormat YYYY-MM-DD
+    excludes weekends
+    tickInterval 1week
+
+    section Strategy
+    Concept & Budget       :done,    des1, 2026-08-01, 5d
+    Book Booth Space       :active,  des2, after des1, 2d
+
+    section Logistics
+    Commission Booth Build :         build, after des2, 10d
+    Marketing Materials    :         print, after build, 7d
+    Team Hotel Bookings    :         hotel, 2026-08-15, 3d
+
+    section Event
+    On-Site Booth Setup    :         setup, 2026-09-28, 2d
+    Trade Fair Start       :milestone, m1, 2026-09-30, 0d
+                </div>
+            </div>
+            <div class="prompt-box">
+                <code>Create a Mermaid Gantt chart for our trade fair preparation. Exclude weekends. Use tickInterval 1week. Section 1 "Strategy": Concept (5 days, done), Book booth (2 days, active). Section 2 "Logistics": Booth construction (10 days), Marketing print (7 days), Hotels (Aug 15, 3 days). Section 3: Setup Sep 28 (2 days), Milestone Sep 30.</code>
+            </div>
+        </article>
+
+        <!-- ============================================================ -->
+        <!--  6. C4 SYSTEM ARCHITECTURE  –  HANDCRAFTED SVG               -->
+        <!-- ============================================================ -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">6. System Architecture (C4 Model): IT Infrastructure</h2>
+            <p>Throw Excel lists of software licenses into the AI to visualize the enterprise architecture.</p>
+
+            <div class="diagram-wrapper diagram-wrapper--c4" role="img" aria-label="C4 context diagram: Employee uses ERP, end customer uses webshop. Webshop communicates via REST API with ERP. External systems: Payment Gateway and Logistics Partner.">
+
+                <svg viewBox="0 0 960 550" xmlns="http://www.w3.org/2000/svg"
+                     style="font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
+
+                    <!-- Arrow marker -->
+                    <defs>
+                        <marker id="c4arr" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                            <polygon points="0 0,10 3.5,0 7" fill="#707070"/>
+                        </marker>
+                    </defs>
+
+                    <!-- ══════════════════════════════════════════
+                         TITLE
+                         ══════════════════════════════════════════ -->
+                    <text x="480" y="28" text-anchor="middle" font-size="19" font-weight="bold" fill="#444">
+                        System Context: Enterprise Network
+                    </text>
+
+                    <!-- ══════════════════════════════════════════
+                         ROW 1 — PERSONS  (y 50 → 165)
+                         ══════════════════════════════════════════ -->
+
+                    <!-- End Customer -->
+                    <rect x="120" y="50" width="220" height="115" rx="6" fill="#08427b"/>
+                    <circle cx="230" cy="79" r="11" fill="#fff" opacity="0.85"/>
+                    <rect x="217" y="93" width="26" height="16" rx="5" fill="#fff" opacity="0.85"/>
+                    <text x="230" y="127" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">End Customer</text>
+                    <text x="230" y="143" text-anchor="middle" font-size="10" fill="#93b5e0" font-style="italic">[Person]</text>
+                    <text x="230" y="158" text-anchor="middle" font-size="11" fill="#bdd4f0">Buys in the Webshop</text>
+
+                    <!-- Employee -->
+                    <rect x="620" y="50" width="220" height="115" rx="6" fill="#08427b"/>
+                    <circle cx="730" cy="79" r="11" fill="#fff" opacity="0.85"/>
+                    <rect x="717" y="93" width="26" height="16" rx="5" fill="#fff" opacity="0.85"/>
+                    <text x="730" y="127" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Employee</text>
+                    <text x="730" y="143" text-anchor="middle" font-size="10" fill="#93b5e0" font-style="italic">[Person]</text>
+                    <text x="730" y="158" text-anchor="middle" font-size="11" fill="#bdd4f0">Uses Internal Tools</text>
+
+                    <!-- ══════════════════════════════════════════
+                         ROW 2 — INTERNAL SYSTEMS  (y 240 → 335)
+                         ══════════════════════════════════════════ -->
+
+                    <!-- Webshop -->
+                    <rect x="120" y="240" width="220" height="95" rx="6" fill="#1168bd"/>
+                    <text x="230" y="272" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Webshop Frontend</text>
+                    <text x="230" y="289" text-anchor="middle" font-size="10" fill="#93b5e0" font-style="italic">[Software System]</text>
+                    <text x="230" y="306" text-anchor="middle" font-size="11" fill="#bdd4f0">Cloud-Based Storefront</text>
+
+                    <!-- ERP -->
+                    <rect x="620" y="240" width="220" height="95" rx="6" fill="#1168bd"/>
+                    <text x="730" y="272" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Central ERP System</text>
+                    <text x="730" y="289" text-anchor="middle" font-size="10" fill="#93b5e0" font-style="italic">[Software System]</text>
+                    <text x="730" y="306" text-anchor="middle" font-size="11" fill="#bdd4f0">Accounting &amp; Warehouse</text>
+
+                    <!-- ══════════════════════════════════════════
+                         ROW 3 — EXTERNAL SYSTEMS  (y 415 → 505)
+                         ══════════════════════════════════════════ -->
+
+                    <!-- Payment Gateway -->
+                    <rect x="120" y="415" width="220" height="90" rx="6" fill="#999999"/>
+                    <text x="230" y="446" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Payment Gateway</text>
+                    <text x="230" y="463" text-anchor="middle" font-size="10" fill="#e0e0e0" font-style="italic">[External System]</text>
+                    <text x="230" y="480" text-anchor="middle" font-size="11" fill="#e8e8e8">Stripe / PayPal</text>
+
+                    <!-- Logistics Partner -->
+                    <rect x="620" y="415" width="220" height="90" rx="6" fill="#999999"/>
+                    <text x="730" y="446" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Logistics Partner</text>
+                    <text x="730" y="463" text-anchor="middle" font-size="10" fill="#e0e0e0" font-style="italic">[External System]</text>
+                    <text x="730" y="480" text-anchor="middle" font-size="11" fill="#e8e8e8">DHL / UPS API</text>
+
+                    <!-- ══════════════════════════════════════════
+                         ARROWS  (dashed, C4 style)
+                         ══════════════════════════════════════════ -->
+
+                    <!-- 1. End Customer → Webshop (vertical) -->
+                    <line x1="230" y1="165" x2="230" y2="240"
+                          stroke="#707070" stroke-width="1.5" stroke-dasharray="7,4"
+                          marker-end="url(#c4arr)"/>
+                    <rect x="150" y="185" width="160" height="30" rx="4" fill="#fff" fill-opacity="0.92"/>
+                    <text x="230" y="200" text-anchor="middle" font-size="11" fill="#444">Browses &amp; Buys</text>
+                    <text x="230" y="213" text-anchor="middle" font-size="10" fill="#888">[HTTPS]</text>
+
+                    <!-- 2. Employee → ERP (vertical) -->
+                    <line x1="730" y1="165" x2="730" y2="240"
+                          stroke="#707070" stroke-width="1.5" stroke-dasharray="7,4"
+                          marker-end="url(#c4arr)"/>
+                    <rect x="663" y="185" width="134" height="30" rx="4" fill="#fff" fill-opacity="0.92"/>
+                    <text x="730" y="200" text-anchor="middle" font-size="11" fill="#444">Maintains Products</text>
+                    <text x="730" y="213" text-anchor="middle" font-size="10" fill="#888">[Intranet]</text>
+
+                    <!-- 3. Webshop → ERP (horizontal) -->
+                    <line x1="340" y1="287" x2="620" y2="287"
+                          stroke="#707070" stroke-width="1.5" stroke-dasharray="7,4"
+                          marker-end="url(#c4arr)"/>
+                    <rect x="404" y="266" width="152" height="30" rx="4" fill="#fff" fill-opacity="0.92"/>
+                    <text x="480" y="280" text-anchor="middle" font-size="11" fill="#444">Sends Orders</text>
+                    <text x="480" y="293" text-anchor="middle" font-size="10" fill="#888">[REST API]</text>
+
+                    <!-- 4. Webshop → Payment (vertical) -->
+                    <line x1="230" y1="335" x2="230" y2="415"
+                          stroke="#707070" stroke-width="1.5" stroke-dasharray="7,4"
+                          marker-end="url(#c4arr)"/>
+                    <rect x="152" y="358" width="156" height="30" rx="4" fill="#fff" fill-opacity="0.92"/>
+                    <text x="230" y="372" text-anchor="middle" font-size="11" fill="#444">Payment Processing</text>
+                    <text x="230" y="385" text-anchor="middle" font-size="10" fill="#888">[Secure API]</text>
+
+                    <!-- 5. ERP → Logistics (vertical) -->
+                    <line x1="730" y1="335" x2="730" y2="415"
+                          stroke="#707070" stroke-width="1.5" stroke-dasharray="7,4"
+                          marker-end="url(#c4arr)"/>
+                    <rect x="658" y="358" width="144" height="30" rx="4" fill="#fff" fill-opacity="0.92"/>
+                    <text x="730" y="372" text-anchor="middle" font-size="11" fill="#444">Registers Packages</text>
+                    <text x="730" y="385" text-anchor="middle" font-size="10" fill="#888">[SOAP]</text>
+
+                    <!-- ══════════════════════════════════════════
+                         LEGEND
+                         ══════════════════════════════════════════ -->
+                    <g transform="translate(270, 522)">
+                        <rect x="0"   y="0" width="14" height="14" rx="3" fill="#08427b"/>
+                        <text x="20"  y="12" font-size="11" fill="#555">Person</text>
+                        <rect x="110" y="0" width="14" height="14" rx="3" fill="#1168bd"/>
+                        <text x="130" y="12" font-size="11" fill="#555">Software System</text>
+                        <rect x="280" y="0" width="14" height="14" rx="3" fill="#999"/>
+                        <text x="300" y="12" font-size="11" fill="#555">External System</text>
+                    </g>
+
+                </svg>
+            </div>
+
+            <div class="prompt-box">
+                <code>Create a C4 context diagram of our IT landscape as a clean inline SVG. Layout: 3 rows – persons at the top (dark blue), internal systems in the middle (blue), external systems at the bottom (gray). Employee uses ERP, customer uses webshop. Webshop → ERP (REST API). Webshop → Payment Gateway (Secure API). ERP → Logistics Partner (SOAP). Dashed arrows with label background, legend at the bottom.</code>
+            </div>
+        </article>
+
+        <!-- 7. Vis.js Network -->
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">7. Interactive Knowledge Graph: Supply Chain</h2>
+            <p>Mermaid is rigid. Vis.js is alive. Load PDFs of supplier contracts into the AI and get a spider web of your dependencies. <strong>(Drag the nodes!)</strong></p>
+            <div class="network-wrapper">
+                <div id="mynetwork" role="img" aria-label="Interactive supply chain network diagram."></div>
+            </div>
+            <div class="prompt-box">
+                <code>Write JavaScript code for a Vis.js network based on my supplier list. Central company (Blue) is supplied by Supplier A and B (Green). Supplier A depends on Sub-supplier X (critical bottleneck, red dashed line) and Y. Spring-based physics.</code>
+            </div>
+        </article>
+
+        <!-- ============================================================ -->
+        <!--  PART 3: INTERACTIVE PROCESS MODELING (BPMN)                 -->
+        <!-- ============================================================ -->
+        <h2 class="section-heading section-heading--purple">Part 3: Interactive Process Modeling</h2>
+
+        <article class="showcase-item">
+            <h2 class="showcase-item__title">8. BPMN 2.0 Process Model: Full Editor</h2>
+            <p>A <strong>standards-compliant BPMN 2.0 editor</strong> right in the browser – powered by <a href="https://bpmn.io" target="_blank" rel="noopener" style="color: var(--accent-purple);">bpmn.io</a>.
+            Double-click elements to rename, drag &amp; drop from the palette on the left, context menu by clicking an element.</p>
+
+            <div class="bpmn-toolbar">
+                <button onclick="bpmnZoomIn()"   title="Zoom In">🔍+ Zoom In</button>
+                <button onclick="bpmnZoomOut()"  title="Zoom Out">🔍− Zoom Out</button>
+                <button onclick="bpmnFitView()"  title="Fit View">⊞ Fit</button>
+                <div class="separator"></div>
+                <button onclick="bpmnUndo()"     title="Undo">↩ Undo</button>
+                <button onclick="bpmnRedo()"     title="Redo">↪ Redo</button>
+                <div class="separator"></div>
+                <button onclick="bpmnExportSVG()" title="Download as SVG">📊 Export SVG</button>
+                <button onclick="bpmnExportXML()" title="Download as BPMN XML">📄 Export XML</button>
+                <div class="separator"></div>
+                <button onclick="bpmnReset()"     title="Reset">🔄 Reset</button>
+                <span class="bpmn-hint">💡 Tip: Drag elements from the palette on the left onto the canvas</span>
+            </div>
+
+            <div class="bpmn-editor-wrapper">
+                <div id="bpmn-loading" class="bpmn-loading-overlay"><span>⏳ Loading BPMN Editor …</span></div>
+                <div id="bpmn-canvas"></div>
+            </div>
+
+            <div class="prompt-box" style="margin-top: 20px;">
+                <code>Create an HTML page with a bpmn-js Modeler (BPMN 2.0 Editor). Example process "Order Processing": Start → Capture Order → Check Credit → Exclusive Gateway (OK?). Yes: Parallel Gateway → Create Invoice ∥ Pick Goods → Parallel Join → Arrange Shipping → End. No: Inform Customer → End (Rejected). Toolbar with Zoom, Undo/Redo, SVG/XML Export.</code>
+            </div>
+        </article>
+
+    </main>
+
+    <!-- ============================== SCRIPTS ============================== -->
+
+    <!-- Mermaid -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'default',
+            securityLevel: 'loose',
+            gantt: { useWidth: 950 }
+        });
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await mermaid.run();
+            } catch (error) {
+                console.error('Mermaid Render Error:', error);
+                document.querySelectorAll('.mermaid').forEach(el => {
+                    if (!el.querySelector('svg')) {
+                        el.innerHTML = '<p class="diagram-error">⚠️ Diagram could not be rendered.</p>';
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- Vis.js -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var container = document.getElementById('mynetwork');
+            if (typeof vis === 'undefined') {
+                container.innerHTML = '<p class="diagram-error">⚠️ Vis.js could not be loaded.</p>';
+                return;
+            }
+            var nodes = new vis.DataSet([
+                { id: 1, label: 'Central\nCompany',          shape: 'box',    color: { background: '#3b82f6', border: '#2563eb' }, font: { color: '#fff' } },
+                { id: 2, label: 'Supplier A\n(Components)',   shape: 'circle', color: { background: '#10b981', border: '#059669' }, font: { color: '#fff' } },
+                { id: 3, label: 'Supplier B\n(Packaging)',    shape: 'circle', color: { background: '#10b981', border: '#059669' }, font: { color: '#fff' } },
+                { id: 4, label: 'Sub-Supplier X\n(Chip Fab)', shape: 'circle', color: { background: '#ef4444', border: '#dc2626' }, font: { color: '#fff' } },
+                { id: 5, label: 'Sub-Supplier Y\n(Plastics)', shape: 'circle', color: { background: '#ef4444', border: '#dc2626' }, font: { color: '#fff' } }
+            ]);
+            var edges = new vis.DataSet([
+                { from: 2, to: 1, label: 'supplies',              arrows: 'to' },
+                { from: 3, to: 1, label: 'supplies',              arrows: 'to' },
+                { from: 4, to: 2, label: 'Critical Bottleneck',   arrows: 'to', color: { color: '#ef4444' }, width: 3, dashes: true },
+                { from: 5, to: 2, label: 'supplies',              arrows: 'to' },
+                { from: 5, to: 3, label: 'supplies',              arrows: 'to' }
+            ]);
+            new vis.Network(container, { nodes: nodes, edges: edges }, {
+                physics: { barnesHut: { springLength: 150, gravitationalConstant: -3000 }, stabilization: { iterations: 150 } },
+                interaction: { hover: true },
+                edges: { font: { size: 12, align: 'middle' }, smooth: { type: 'curvedCW', roundness: 0.2 } },
+                nodes: { font: { size: 14, face: 'Segoe UI' }, borderWidth: 2, shadow: true }
+            });
+        });
+    </script>
+
+    <!-- BPMN Editor -->
+    <script>
+        var bpmnModeler = null;
+
+        var defaultBpmnXml = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"',
+            '             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"',
+            '             xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"',
+            '             xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"',
+            '             id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">',
+            '  <process id="Process_1" name="Order Processing" isExecutable="true">',
+            '    <startEvent id="Start" name="Order Received"><outgoing>F1</outgoing></startEvent>',
+            '    <task id="T1" name="Capture Order"><incoming>F1</incoming><outgoing>F2</outgoing></task>',
+            '    <task id="T2" name="Check Credit"><incoming>F2</incoming><outgoing>F3</outgoing></task>',
+            '    <exclusiveGateway id="GX" name="Credit OK?"><incoming>F3</incoming><outgoing>FJa</outgoing><outgoing>FNein</outgoing></exclusiveGateway>',
+            '    <parallelGateway id="PS"><incoming>FJa</incoming><outgoing>FP1</outgoing><outgoing>FP2</outgoing></parallelGateway>',
+            '    <task id="T3" name="Create Invoice"><incoming>FP1</incoming><outgoing>FP3</outgoing></task>',
+            '    <task id="T4" name="Pick Goods"><incoming>FP2</incoming><outgoing>FP4</outgoing></task>',
+            '    <parallelGateway id="PJ"><incoming>FP3</incoming><incoming>FP4</incoming><outgoing>F4</outgoing></parallelGateway>',
+            '    <task id="T5" name="Arrange Shipping"><incoming>F4</incoming><outgoing>F5</outgoing></task>',
+            '    <endEvent id="EndOK" name="Completed"><incoming>F5</incoming></endEvent>',
+            '    <task id="T6" name="Inform Customer"><incoming>FNein</incoming><outgoing>F6</outgoing></task>',
+            '    <endEvent id="EndFail" name="Rejected"><incoming>F6</incoming></endEvent>',
+            '    <sequenceFlow id="F1" sourceRef="Start" targetRef="T1"/>',
+            '    <sequenceFlow id="F2" sourceRef="T1" targetRef="T2"/>',
+            '    <sequenceFlow id="F3" sourceRef="T2" targetRef="GX"/>',
+            '    <sequenceFlow id="FJa" name="Yes" sourceRef="GX" targetRef="PS"/>',
+            '    <sequenceFlow id="FNein" name="No" sourceRef="GX" targetRef="T6"/>',
+            '    <sequenceFlow id="FP1" sourceRef="PS" targetRef="T3"/>',
+            '    <sequenceFlow id="FP2" sourceRef="PS" targetRef="T4"/>',
+            '    <sequenceFlow id="FP3" sourceRef="T3" targetRef="PJ"/>',
+            '    <sequenceFlow id="FP4" sourceRef="T4" targetRef="PJ"/>',
+            '    <sequenceFlow id="F4" sourceRef="PJ" targetRef="T5"/>',
+            '    <sequenceFlow id="F5" sourceRef="T5" targetRef="EndOK"/>',
+            '    <sequenceFlow id="F6" sourceRef="T6" targetRef="EndFail"/>',
+            '  </process>',
+            '  <bpmndi:BPMNDiagram id="D1">',
+            '    <bpmndi:BPMNPlane id="P1" bpmnElement="Process_1">',
+            '      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">',
+            '        <omgdc:Bounds x="180" y="182" width="36" height="36"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T1_di" bpmnElement="T1">',
+            '        <omgdc:Bounds x="280" y="160" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T2_di" bpmnElement="T2">',
+            '        <omgdc:Bounds x="440" y="160" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="GX_di" bpmnElement="GX" isMarkerVisible="true">',
+            '        <omgdc:Bounds x="600" y="175" width="50" height="50"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="PS_di" bpmnElement="PS">',
+            '        <omgdc:Bounds x="720" y="175" width="50" height="50"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T3_di" bpmnElement="T3">',
+            '        <omgdc:Bounds x="830" y="90" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T4_di" bpmnElement="T4">',
+            '        <omgdc:Bounds x="830" y="250" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="PJ_di" bpmnElement="PJ">',
+            '        <omgdc:Bounds x="990" y="175" width="50" height="50"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T5_di" bpmnElement="T5">',
+            '        <omgdc:Bounds x="1100" y="160" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="EndOK_di" bpmnElement="EndOK">',
+            '        <omgdc:Bounds x="1260" y="182" width="36" height="36"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="T6_di" bpmnElement="T6">',
+            '        <omgdc:Bounds x="720" y="340" width="100" height="80"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNShape id="EndFail_di" bpmnElement="EndFail">',
+            '        <omgdc:Bounds x="882" y="362" width="36" height="36"/></bpmndi:BPMNShape>',
+            '      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">',
+            '        <omgdi:waypoint x="216" y="200"/><omgdi:waypoint x="280" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">',
+            '        <omgdi:waypoint x="380" y="200"/><omgdi:waypoint x="440" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3">',
+            '        <omgdi:waypoint x="540" y="200"/><omgdi:waypoint x="600" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FJa_di" bpmnElement="FJa">',
+            '        <omgdi:waypoint x="650" y="200"/><omgdi:waypoint x="720" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FNein_di" bpmnElement="FNein">',
+            '        <omgdi:waypoint x="625" y="225"/><omgdi:waypoint x="625" y="380"/><omgdi:waypoint x="720" y="380"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FP1_di" bpmnElement="FP1">',
+            '        <omgdi:waypoint x="745" y="175"/><omgdi:waypoint x="745" y="130"/><omgdi:waypoint x="830" y="130"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FP2_di" bpmnElement="FP2">',
+            '        <omgdi:waypoint x="745" y="225"/><omgdi:waypoint x="745" y="290"/><omgdi:waypoint x="830" y="290"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FP3_di" bpmnElement="FP3">',
+            '        <omgdi:waypoint x="930" y="130"/><omgdi:waypoint x="1015" y="130"/><omgdi:waypoint x="1015" y="175"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="FP4_di" bpmnElement="FP4">',
+            '        <omgdi:waypoint x="930" y="290"/><omgdi:waypoint x="1015" y="290"/><omgdi:waypoint x="1015" y="225"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4">',
+            '        <omgdi:waypoint x="1040" y="200"/><omgdi:waypoint x="1100" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5">',
+            '        <omgdi:waypoint x="1200" y="200"/><omgdi:waypoint x="1260" y="200"/></bpmndi:BPMNEdge>',
+            '      <bpmndi:BPMNEdge id="F6_di" bpmnElement="F6">',
+            '        <omgdi:waypoint x="820" y="380"/><omgdi:waypoint x="882" y="380"/></bpmndi:BPMNEdge>',
+            '    </bpmndi:BPMNPlane>',
+            '  </bpmndi:BPMNDiagram>',
+            '</definitions>'
+        ].join('\n');
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var loadingEl = document.getElementById('bpmn-loading');
+            if (typeof BpmnJS === 'undefined') {
+                loadingEl.innerHTML = '<span class="diagram-error">⚠️ BPMN Editor could not be loaded.</span>';
+                return;
+            }
+            bpmnModeler = new BpmnJS({ container: '#bpmn-canvas', keyboard: { bindTo: document } });
+            bpmnModeler.importXML(defaultBpmnXml).then(function () {
+                loadingEl.classList.add('hidden');
+                bpmnModeler.get('canvas').zoom('fit-viewport');
+            }).catch(function (err) {
+                console.error('BPMN Import Error:', err);
+                loadingEl.innerHTML = '<span class="diagram-error">⚠️ BPMN Model Error: ' + err.message + '</span>';
+            });
+        });
+
+        function bpmnZoomIn()  { if(!bpmnModeler)return; var c=bpmnModeler.get('canvas'); c.zoom(c.zoom()*1.2); }
+        function bpmnZoomOut() { if(!bpmnModeler)return; var c=bpmnModeler.get('canvas'); c.zoom(c.zoom()/1.2); }
+        function bpmnFitView() { if(!bpmnModeler)return; bpmnModeler.get('canvas').zoom('fit-viewport'); }
+        function bpmnUndo()    { if(!bpmnModeler)return; bpmnModeler.get('commandStack').undo(); }
+        function bpmnRedo()    { if(!bpmnModeler)return; bpmnModeler.get('commandStack').redo(); }
+
+        function downloadFile(content, filename, mime) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+            a.download = filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+        }
+
+        async function bpmnExportSVG() {
+            if(!bpmnModeler) return;
+            try { var r = await bpmnModeler.saveSVG(); downloadFile(r.svg, 'process.svg', 'image/svg+xml'); }
+            catch(e) { alert('SVG export failed: ' + e.message); }
+        }
+
+        async function bpmnExportXML() {
+            if(!bpmnModeler) return;
+            try { var r = await bpmnModeler.saveXML({ format: true }); downloadFile(r.xml, 'process.bpmn', 'application/xml'); }
+            catch(e) { alert('XML export failed: ' + e.message); }
+        }
+
+        async function bpmnReset() {
+            if(!bpmnModeler) return;
+            try { await bpmnModeler.importXML(defaultBpmnXml); bpmnModeler.get('canvas').zoom('fit-viewport'); }
+            catch(e) { alert('Reset failed: ' + e.message); }
+        }
+    </script>
+
+</body>
+</html>
