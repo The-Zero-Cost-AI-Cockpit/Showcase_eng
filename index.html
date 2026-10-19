@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Master Showcase - AI Visualization</title>
 
+    <link rel="alternate" hreflang="de" href="https://the-zero-cost-ai-cockpit.github.io/Showcase/">
+    <link rel="alternate" hreflang="en" href="https://the-zero-cost-ai-cockpit.github.io/Showcase_eng/">
+    <link rel="alternate" hreflang="x-default" href="https://the-zero-cost-ai-cockpit.github.io/Showcase/">
+
     <script defer src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
     <script defer src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.production.min.js"></script>
 
@@ -44,6 +48,21 @@
         }
         header h1 { margin: 0; font-size: 2.5rem; color: var(--accent-blue); }
         header p  { color: var(--text-muted); font-size: 1.2rem; max-width: 800px; margin: 10px auto 0; }
+        .lang-switch { margin-top: 16px; }
+        .lang-switch a {
+            display: inline-block;
+            padding: 6px 16px;
+            border: 1px solid var(--accent-blue);
+            border-radius: 999px;
+            color: var(--accent-blue);
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .lang-switch a:hover {
+            background-color: var(--accent-blue);
+            color: #020617;
+        }
 
         .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
 
@@ -94,11 +113,19 @@
             color: #000; overflow-x: auto;
             display: flex; justify-content: center;
         }
+        .diagram-wrapper .mermaid {
+            width: 100%;
+        }
         .diagram-wrapper--gantt {
             justify-content: flex-start;
         }
         .diagram-wrapper--gantt .mermaid {
-            min-width: 950px; width: 100%;
+            min-width: 950px;
+        }
+        @media (max-width: 600px) {
+            .diagram-wrapper .mermaid {
+                min-width: 480px;
+            }
         }
 
         /* C4 SVG Wrapper */
@@ -184,6 +211,9 @@
     <header>
         <h1>Master Showcase</h1>
         <p>AI-generated diagrams: From simple processes through architecture to interactive BPMN modeling</p>
+        <nav class="lang-switch" aria-label="Language selection">
+            <a href="https://the-zero-cost-ai-cockpit.github.io/Showcase/" lang="de" hreflang="de">🇩🇪 Deutsche Version</a>
+        </nav>
     </header>
 
     <main class="container">
@@ -529,25 +559,50 @@ gantt
 
     <!-- Mermaid -->
     <script type="module">
-        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.esm.min.mjs';
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: 'default',
-            securityLevel: 'loose',
-            gantt: { useWidth: 950 }
-        });
-        document.addEventListener('DOMContentLoaded', async () => {
+        (async () => {
+            let mermaid;
             try {
-                await mermaid.run();
-            } catch (error) {
-                console.error('Mermaid Render Error:', error);
+                mermaid = (await import('https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.esm.min.mjs')).default;
+            } catch (loadError) {
+                console.error('Mermaid could not be loaded:', loadError);
                 document.querySelectorAll('.mermaid').forEach(el => {
-                    if (!el.querySelector('svg')) {
-                        el.innerHTML = '<p class="diagram-error">⚠️ Diagram could not be rendered.</p>';
-                    }
+                    el.innerHTML = '<p class="diagram-error">⚠️ The diagram library (Mermaid) could not be loaded. Please check your internet connection and reload the page.</p>';
                 });
+                return;
             }
-        });
+            mermaid.initialize({
+                startOnLoad: false,
+                theme: 'default',
+                securityLevel: 'loose',
+                gantt: { useWidth: 950 }
+            });
+            const renderDiagram = async (el, index) => {
+                const code = el.textContent.trim();
+                if (!code) {
+                    el.innerHTML = '<p class="diagram-error">⚠️ Diagram could not be rendered: No diagram data available.</p>';
+                    return;
+                }
+                try {
+                    await mermaid.parse(code);
+                    const { svg } = await mermaid.render('showcase-diagram-' + index, code);
+                    el.innerHTML = svg;
+                } catch (renderError) {
+                    console.error('Mermaid Render Error:', renderError);
+                    el.innerHTML = '<p class="diagram-error">⚠️ Diagram could not be rendered. Please check the diagram syntax.</p>';
+                }
+            };
+            const renderAll = async () => {
+                const diagrams = Array.from(document.querySelectorAll('.mermaid'));
+                for (let i = 0; i < diagrams.length; i++) {
+                    await renderDiagram(diagrams[i], i);
+                }
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', renderAll);
+            } else {
+                renderAll();
+            }
+        })();
     </script>
 
     <!-- Vis.js -->

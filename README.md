@@ -11,7 +11,7 @@ This page demonstrates live how you can use Artificial Intelligence (such as Cha
 
 ## 🚀 Live Demo
 Try it directly in your browser (no installation required):  
-👉 **[Click here for the interactive Showcase Page](https://the-zero-cost-ai-cockpit.github.io/Showcase_eng/)** *(Note: Adjust link to your actual GitHub Pages URL if needed)*
+👉 **[Click here for the interactive Showcase Page](https://the-zero-cost-ai-cockpit.github.io/Showcase_eng/)**
 
 ---
 
@@ -33,9 +33,9 @@ From simple tables and CSV exports, the AI generates:
 * **Gantt charts:** Timelines and project management (e.g., trade fair planning).
 * **C4 Model (System Architecture):** Visualization of IT infrastructures and dependencies between employees, customers, internal and external systems.
 
-### 🕸️ Parts 3 & 4: Interactive Tools
-* **Interactive Knowledge Graph (Vis.js):** A dynamic spider web of your supply chains and risks. Nodes can be dragged & dropped!
-* **Full BPMN 2.0 Editor:** A complete in-browser editor (powered by bpmn.io). Here you can not only view processes but directly edit them with tools, zoom, and export as XML or SVG.
+### 🕸️ Parts 2 & 3: Interactive Tools
+* **Interactive Knowledge Graph (Vis.js, Part 2):** A dynamic spider web of your supply chains and risks. Nodes can be dragged & dropped!
+* **Full BPMN 2.0 Editor (Part 3):** A complete in-browser editor (powered by bpmn.io). Here you can not only view processes but directly edit them with tools, zoom, and export as XML or SVG.
 
 ---
 
