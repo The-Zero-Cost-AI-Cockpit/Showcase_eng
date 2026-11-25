@@ -1,9 +1,9 @@
 # 📊 Master Showcase - AI Visualization
 
-[![0-Euro-Cockpit](https://img.shields.io/badge/Book-The_0--Euro--Cockpit-blue.svg)](#)
+[![The Zero-Cost-AI-Cockpit](https://img.shields.io/badge/Book-The_Zero--Cost--AI--Cockpit-blue.svg)](https://www.amazon.com/dp/B0GZC1LMPK)
 [![Tech Stack](https://img.shields.io/badge/Tech-HTML%20%7C%20Mermaid.js%20%7C%20Vis.js%20%7C%20BPMN.io-success.svg)](#)
 
-Welcome to the official GitHub repository for the interactive showcase page from the book **"Das 0-Euro-Cockpit"**.
+Welcome to the official GitHub repository for the interactive showcase page from the book **"The Zero-Cost-AI-Cockpit"**.
 
 This page demonstrates live how you can use Artificial Intelligence (such as ChatGPT, Gemini, or local Ollama) to transform complex data, business processes, and IT landscapes into dynamic diagrams – **completely without programming skills**.
 
@@ -58,7 +58,7 @@ Want to have the showcase locally on your own computer? Nothing could be easier:
 ---
 
 ## 💻 Technologies Used
-The 0-Euro-Cockpit principle is built on free, powerful open-source standards:
+The Zero-Cost-AI-Cockpit principle is built on free, powerful open-source standards:
 * **HTML5 / CSS3 / Vanilla JavaScript** (The foundation)
 * **[Mermaid.js](https://mermaid.js.org/)** ("Diagram-as-Code" for charts and flowcharts)
 * **[Vis.js Network](https://visjs.org/)** (Interactive graphs)
@@ -67,4 +67,4 @@ The 0-Euro-Cockpit principle is built on free, powerful open-source standards:
 ---
 
 ## 📖 About the Author
-Michael Estel is a career officer, Enterprise Architect, and Nocoder. In his book **"Das 0-Euro-Cockpit"**, he shows how SMEs, freelancers, and makers can take their digitalization into their own hands – data-protection-compliant, cost-efficient, and highly professional.
+Michael Estel is an Enterprise Architect and low-code practitioner. In his book **"The Zero-Cost-AI-Cockpit"**, he shows how SMEs, project managers, and teams can build data-sovereign, cost-efficient digital cockpits step by step.
