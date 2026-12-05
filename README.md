@@ -68,3 +68,10 @@ The Zero-Cost-AI-Cockpit principle is built on free, powerful open-source standa
 
 ## 📖 About the Author
 Michael Estel is an Enterprise Architect and low-code practitioner. In his book **"The Zero-Cost-AI-Cockpit"**, he shows how SMEs, project managers, and teams can build data-sovereign, cost-efficient digital cockpits step by step.
+
+---
+
+## Legal & License
+* **License:** [MIT License](LICENSE) · © 2026 Michael Estel
+* **Imprint & Privacy:** [estel.email/impressum.html](https://estel.email/impressum.html) · [estel.email/datenschutz.html](https://estel.email/datenschutz.html)
+* **Disclaimer:** Provided as-is without warranty. All brand and product names are trademarks of their respective owners.
